@@ -1,0 +1,70 @@
+service: not-hard-auth
+frameworkVersion: '4'
+useDotenv: true
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+          Resource: ${env:AUTH_SES_IDENTITY_ARN}
+  httpApi:
+    cors: true
+    authorizers:
+      authToken:
+        type: request
+        functionName: authorize
+        identitySource: $request.header.Authorization
+        enableSimpleResponses: true
+        resultTtlInSeconds: 0
+  environment:
+    DATABASE_URL: ${env:DATABASE_URL}
+    AUTH_TOKEN_SECRET: ${env:AUTH_TOKEN_SECRET}
+    AUTH_TOKEN_ISSUER: ${env:AUTH_TOKEN_ISSUER, 'not-hard-auth'}
+    AUTH_TOKEN_TTL_SECONDS: ${env:AUTH_TOKEN_TTL_SECONDS, '3600'}
+    AUTH_RESET_URL: ${env:AUTH_RESET_URL}
+    AUTH_EMAIL_FROM: ${env:AUTH_EMAIL_FROM}
+
+functions:
+  register:
+    handler: src/lambda.register
+    events:
+      - httpApi:
+          method: POST
+          path: /auth/register
+  login:
+    handler: src/lambda.login
+    events:
+      - httpApi:
+          method: POST
+          path: /auth/login
+  me:
+    handler: src/lambda.me
+    events:
+      - httpApi:
+          method: GET
+          path: /auth/me
+          authorizer:
+            name: authToken
+  requestPasswordReset:
+    handler: src/lambda.requestPasswordReset
+    events:
+      - httpApi:
+          method: POST
+          path: /auth/password/reset-request
+  resetPassword:
+    handler: src/lambda.resetPassword
+    events:
+      - httpApi:
+          method: POST
+          path: /auth/password/reset
+  authorize:
+    handler: src/lambda.authorize
+
+  # Add VPC settings here when DATABASE_URL points to a private RDS instance.

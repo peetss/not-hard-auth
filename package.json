@@ -1,0 +1,23 @@
+{
+  "name": "not-hard-auth",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "init": "node src/cli.js init",
+    "start": "node --env-file=.env src/local-server.js",
+    "test": "node --test",
+    "deploy": "serverless deploy",
+    "remove": "serverless remove"
+  },
+  "dependencies": {
+    "@aws-sdk/client-ses": "^3.800.0",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "serverless": "^4.50.0"
+  }
+}
