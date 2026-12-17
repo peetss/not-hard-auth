@@ -10,6 +10,8 @@
     "init": "node src/cli.js init",
     "start": "node --env-file=.env src/local-server.js",
     "test": "node --test",
+    "test:coverage": "node --experimental-test-coverage --test --test-coverage-lines=90 --test-coverage-branches=85 --test-coverage-functions=85",
+    "example": "node examples/quickstart.js",
     "deploy": "serverless deploy",
     "remove": "serverless remove"
   },

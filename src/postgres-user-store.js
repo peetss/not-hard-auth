@@ -9,15 +9,15 @@ export function createPostgresUserStore(pool) {
   return {
     async findByEmail(email) {
       const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-      return toUser(result.rows[0]);
+      return toUser(result.rows[0]) ?? null;
     },
     async findByUsername(username) {
       const result = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
-      return toUser(result.rows[0]);
+      return toUser(result.rows[0]) ?? null;
     },
     async findById(id) {
       const result = await pool.query('SELECT * FROM users WHERE id = $1', [id]);
-      return toUser(result.rows[0]);
+      return toUser(result.rows[0]) ?? null;
     },
     async create({ username, email, passwordHash }) {
       const result = await pool.query(

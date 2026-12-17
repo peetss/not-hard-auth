@@ -31,25 +31,42 @@ export function createLocalServer(handle) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const secret = process.env.AUTH_TOKEN_SECRET;
+export function createLocalRuntime({
+  databasePath = './auth.sqlite',
+  secret,
+  resetBaseUrl = 'http://localhost:3000/reset-password',
+  mailer = {
+    async sendPasswordReset({ email, url }) {
+      console.log(`Development reset link for ${email}: ${url}`);
+    },
+  },
+}) {
   if (!secret || secret.length < 32) {
     throw new Error('Set AUTH_TOKEN_SECRET to a random value of at least 32 characters');
   }
-  const database = new DatabaseSync(process.env.AUTH_SQLITE_PATH ?? './auth.sqlite');
-  const resetBaseUrl = process.env.AUTH_RESET_URL ?? 'http://localhost:3000/reset-password';
+  const database = new DatabaseSync(databasePath);
   const auth = createAuthService({
     users: createSqliteUserStore(database),
     tokens: createTokenSigner({ secret }),
-    mailer: {
-      async sendPasswordReset({ email, url }) {
-        console.log(`Development reset link for ${email}: ${url}`);
-      },
-    },
+    mailer,
     resetUrl: (token) => `${resetBaseUrl}?token=${encodeURIComponent(token)}`,
   });
-  const port = Number(process.env.PORT ?? 3000);
-  createLocalServer(createHttpHandler(auth)).listen(port, () => {
-    console.log(`not-hard-auth listening on http://localhost:${port}`);
+  return { database, server: createLocalServer(createHttpHandler(auth)) };
+}
+
+export function startLocalServerFromEnv(env = process.env, log = console.log) {
+  const runtime = createLocalRuntime({
+    databasePath: env.AUTH_SQLITE_PATH ?? './auth.sqlite',
+    secret: env.AUTH_TOKEN_SECRET,
+    resetBaseUrl: env.AUTH_RESET_URL ?? 'http://localhost:3000/reset-password',
   });
+  const port = Number(env.PORT ?? 3000);
+  runtime.server.listen(port, () => {
+    log(`not-hard-auth listening on http://localhost:${port}`);
+  });
+  return runtime;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  startLocalServerFromEnv();
 }

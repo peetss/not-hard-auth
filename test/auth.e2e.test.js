@@ -66,6 +66,35 @@ test('registers, logs in, and authenticates through the HTTP boundary', async ()
   assert.equal(profile.body.user.username, 'test_user');
 });
 
+test('returns useful client statuses for validation, duplicates, bad credentials, and missing tokens', async () => {
+  const invalid = await request('/auth/register', {
+    method: 'POST',
+    body: { username: 'x', email: 'bad', password: 'short' },
+  });
+  assert.equal(invalid.status, 400);
+
+  const duplicate = await request('/auth/register', {
+    method: 'POST',
+    body: { username: 'test_user', email: 'test@example.com', password: 'correct horse battery staple' },
+  });
+  assert.equal(duplicate.status, 409);
+
+  const badLogin = await request('/auth/login', {
+    method: 'POST',
+    body: { email: 'test@example.com', password: 'incorrect password' },
+  });
+  assert.equal(badLogin.status, 401);
+
+  const missingToken = await request('/auth/me');
+  assert.equal(missingToken.status, 401);
+
+  const invalidToken = await request('/auth/me', { token: 'not-a-valid-token' });
+  assert.equal(invalidToken.status, 401);
+
+  const unknown = await request('/missing');
+  assert.equal(unknown.status, 404);
+});
+
 test('reset links change the password once and reject reuse', async () => {
   await request('/auth/password/reset-request', {
     method: 'POST',
@@ -127,4 +156,29 @@ test('does not expose unexpected internal errors to HTTP callers', async () => {
   });
   assert.equal(result.status, 500);
   assert.deepEqual(result.body, { error: 'Internal server error' });
+});
+
+test('returns the same reset-request response for an unknown email and rejects weak reset passwords', async () => {
+  const requestResult = await request('/auth/password/reset-request', {
+    method: 'POST',
+    body: { email: 'unknown@example.com' },
+  });
+  assert.equal(requestResult.status, 202);
+  assert.equal(sentResetLinks.length, 2);
+
+  const weakReset = await request('/auth/password/reset', {
+    method: 'POST',
+    body: { token: 'invalid', password: 'short' },
+  });
+  assert.equal(weakReset.status, 400);
+});
+
+test('local HTTP server rejects malformed JSON bodies', async () => {
+  const response = await fetch(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{',
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: 'Request body must be valid JSON' });
 });

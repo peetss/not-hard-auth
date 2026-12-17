@@ -1,5 +1,7 @@
 # not-hard-auth
 
+[![CI](https://github.com/peetss/not-hard-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/peetss/not-hard-auth/actions/workflows/ci.yml)
+
 `not-hard-auth` is a small, self-hosted auth API for applications that want to manage their own users and credentials. It provides registration, password login, signed bearer tokens, and password reset. The auth flows are separate from the database, HTTP runtime, and email provider, so those parts can be replaced.
 
 Included examples are SQLite and a local HTTP server for development, plus PostgreSQL, AWS Lambda/API Gateway, and SES adapters for AWS.
@@ -8,8 +10,18 @@ Included examples are SQLite and a local HTTP server for development, plus Postg
 
 Requires Node.js 22.5 or newer.
 
+Run the complete registration, login, and authenticated-profile example with one command:
+
 ```sh
 npm install
+npm run example
+```
+
+The example starts a temporary local HTTP server backed by in-memory SQLite and prints each successful step.
+
+To start the API for manual use, initialize its local config, run the tests, and start the server:
+
+```sh
 npm run init
 npm test
 npm start
